@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { FaEye, FaEyeSlash } from 'react-icons/fa'
+import { loginService } from '../../services/auth.service'
+
+import { useUserContext } from '../../context/userContext/useUserContext'
+import { Navigate } from 'react-router'
+import toast from 'react-hot-toast'
 
 const LoginForm = () => {
     const [showPassword, setShowPassword] = useState(false)
@@ -8,11 +13,43 @@ const LoginForm = () => {
         register,
         handleSubmit,
         formState: { errors },
+        reset,
     } = useForm({ mode: 'onTouched' })
+    const { userInfo, setUserInfo } = useUserContext()
+    const [redirect, setRedirect] = useState(false)
+    const [loading, setLoading] = useState(false)
 
-    const onSubmit = ({ email, password }) => {
-        console.log({ email, password })
+    const onSubmit = async ({ email, password }) => {
+        setLoading(true)
+        const data = { email, password }
+        const toastId = toast.loading('Iniciando sesión...')
+        const response = await loginService({
+            data,
+            reset,
+            setRedirect,
+            setUserInfo,
+        })
+
+        if (response.message) {
+            toast.success('Sesión iniciada correctamente', {
+                id: toastId,
+            })
+        } else {
+            toast.error('Credenciales incorrectas', {
+                id: toastId,
+            })
+        }
+        setLoading(false)
     }
+
+    if (redirect && userInfo?.isAdmin) {
+        //Logica admin
+    }
+
+    if (redirect && !userInfo?.isAdmin) {
+        return <Navigate to="/" />
+    }
+
     return (
         <form
             onSubmit={handleSubmit(onSubmit)}
@@ -79,7 +116,7 @@ const LoginForm = () => {
                         placeholder="Escribe tu contraseña"
                     />
                     <button
-                        className="absolute right-2 top-3 text-gray-500 hover:text-gray-700"
+                        className="cursor-pointer absolute right-4 top-[20px] transform -translate-y-1/2 text-gray-600"
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
                         aria-label={
@@ -87,8 +124,13 @@ const LoginForm = () => {
                                 ? 'Ocultar contraseña'
                                 : 'Mostrar contraseña'
                         }
+                        tabIndex={-1}
                     >
-                        {showPassword ? <FaEyeSlash title='Ocultar contraseña' /> : <FaEye title='Mostrar contraseña' />}
+                        {showPassword ? (
+                            <FaEyeSlash title="Ocultar contraseña" />
+                        ) : (
+                            <FaEye title="Mostrar contraseña" />
+                        )}
                     </button>
                 </div>
                 {errors.password && (
@@ -97,7 +139,11 @@ const LoginForm = () => {
                     </p>
                 )}
             </div>
-            <button className="btn btn-primary mt-6" type="submit">
+            <button
+                className="btn btn-primary mt-6"
+                type="submit"
+                disabled={loading}
+            >
                 Iniciar Sesión
             </button>
         </form>

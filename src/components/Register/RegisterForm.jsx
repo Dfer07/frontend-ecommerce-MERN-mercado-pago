@@ -1,24 +1,47 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { FaEye, FaEyeSlash } from 'react-icons/fa'
+import { registerService } from '../../services/auth.service'
+import { useUserContext } from '../../context/userContext/useUserContext'
+import { Navigate } from 'react-router'
+import toast from 'react-hot-toast'
 
 const RegisterForm = () => {
     const [showPassword, setShowPassword] = useState(false)
     const {
         register,
         handleSubmit,
-        watch,
+        getValues,
         formState: { errors },
+        reset,
     } = useForm({ mode: 'onTouched' })
+    const { userInfo, setUserInfo } = useUserContext()
+    const [redirect, setRedirect] = useState(false)
 
-    const password =
-        watch(
-            'password',
-        ) /* Para que se actualice el valor de la contraseña en tiempo real */
-
-    const onSubmit = ({ name, email, password }) => {
-        console.log({ name, email, password })
+    const onSubmit = async ({ name, email, password }) => {
+        const data = { name, email, password }
+        const response = await registerService({
+            data,
+            reset,
+            setRedirect,
+            setUserInfo,
+        })
+        console.log(response)
+        if (response.message) {
+            toast.success('Usuario registrado con éxito')
+        } else {
+            toast.error('Error al registrar usuario')
+        }
     }
+
+    if (redirect && userInfo.isAdmin) {
+        //Logica para si es admin
+    }
+
+    if (redirect && !userInfo.isAdmin) {
+        return <Navigate to="/" />
+    }
+
     return (
         <form
             onSubmit={handleSubmit(onSubmit)}
@@ -114,7 +137,7 @@ const RegisterForm = () => {
                         placeholder="Escribe tu contraseña"
                     />
                     <button
-                        className="absolute right-2 top-3 text-gray-500 hover:text-gray-700"
+                        className="cursor-pointer absolute right-4 top-[20px] transform -translate-y-1/2 text-gray-600"
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
                         aria-label={
@@ -122,6 +145,7 @@ const RegisterForm = () => {
                                 ? 'Ocultar contraseña'
                                 : 'Mostrar contraseña'
                         }
+                        tabIndex={-1}
                     >
                         {showPassword ? (
                             <FaEyeSlash title="Ocultar contraseña" />
@@ -143,7 +167,7 @@ const RegisterForm = () => {
                         {...register('confirmPassword', {
                             required: 'Confirmar la contraseña es requerido',
                             validate: (value) =>
-                                value === password ||
+                                value === getValues('password') ||
                                 'Las contraseñas no coinciden',
                             minLength: {
                                 value: 8,
@@ -177,6 +201,7 @@ const RegisterForm = () => {
                                 ? 'Ocultar contraseña'
                                 : 'Mostrar contraseña'
                         }
+                        tabIndex={-1}
                     >
                         {showPassword ? (
                             <FaEyeSlash title="Ocultar contraseña" />

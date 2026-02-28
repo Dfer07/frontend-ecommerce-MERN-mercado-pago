@@ -1,4 +1,21 @@
+import toast from 'react-hot-toast'
+import { logoutService } from '../../services/auth.service'
+import { useUserContext } from '../../context/userContext/useUserContext'
+
 const UserDropDown = () => {
+    const { setUserInfo } = useUserContext()
+
+    const handleLogout = async () => {
+        try {
+            await logoutService()
+            setUserInfo({})
+            toast.success('Sesión cerrada correctamente')
+        } catch (error) {
+            console.log(error)
+            toast.error('Error al cerrar sesión')
+        }
+    }
+
     return (
         <div className="dropdown dropdown-end">
             <div
@@ -27,7 +44,9 @@ const UserDropDown = () => {
                     <a className="justify-between">Configuración</a>
                 </li>
                 <li>
-                    <a className="justify-between">Logout</a>
+                    <a onClick={handleLogout} className="justify-between">
+                        Cerrar Sesión
+                    </a>
                 </li>
             </ul>
         </div>
